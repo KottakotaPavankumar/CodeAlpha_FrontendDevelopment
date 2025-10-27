@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Calculator</title>
+  <style>
+    body {
+      background: #e2e5ec;
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0; padding: 0;
+      display: flex; align-items: center; justify-content: center; height: 100vh;
+    }
+    .calculator {
+      background: #2d334a;
+      padding: 28px 26px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(40,40,60,0.14);
+      width: 340px;
+      max-width: 99vw;
+    }
+    .screen {
+      background: #232642;
+      color: #fff;
+      border-radius: 10px;
+      text-align: right;
+      padding: 22px 16px 10px 10px;
+      font-size: 2.15em;
+      word-break: break-all;
+      letter-spacing: 0.2px;
+      margin-bottom: 17px;
+      min-height: 44px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transition: color .45s, background .35s;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 15px;
+    }
+    button {
+      border: none;
+      border-radius: 9px;
+      font-size: 1.2em;
+      padding: 14px 0;
+      background: #4b527a;
+      color: #fff;
+      cursor: pointer;
+      transition: background .2s, box-shadow .25s, color .18s, border-radius .22s;
+      outline: none;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(40,40,50,0.08);
+    }
+    button:active {
+      background: #6c77a1;
+      color: #fbfbfb;
+      border-radius: 11px;
+    }
+    button.operator {
+      background: #fdb14b;
+      color: #252424;
+    }
+    button.operator:active { background: #ffc87d; }
+    button.equals {
+      background: #12bb7a;
+      color: #fff;
+      grid-column: span 2;
+      font-size: 1.28em;
+    }
+    button.equals:active { background: #11a065; }
+    button.clear {
+      background: #fc5a57;
+      color: #fff;
+    }
+    button.clear:active { background: #ff8987; }
+    button.zero {
+      grid-column: span 2;
+    }
+    @media (max-width: 480px) {
+      .calculator { width: 99vw; padding: 8vw 3vw; }
+      .screen { font-size: 1.38em; padding: 14px 8px 7px 7px; }
+      button { font-size: 1em; padding: 10px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div id="screen" class="screen">0</div>
+    <div class="buttons">
+      <button class="clear" id="clear">C</button>
+      <button class="operator" data-op="/">÷</button>
+      <button class="operator" data-op="*">×</button>
+      <button class="operator" data-op="-">−</button>
+      <button data-num="7">7</button>
+      <button data-num="8">8</button>
+      <button data-num="9">9</button>
+      <button class="operator" data-op="+">+</button>
+      <button data-num="4">4</button>
+      <button data-num="5">5</button>
+      <button data-num="6">6</button>
+      <button class="operator" data-op=".">.</button>
+      <button data-num="1">1</button>
+      <button data-num="2">2</button>
+      <button data-num="3">3</button>
+      <button id="backspace">&#9003;</button>
+      <button class="zero" data-num="0">0</button>
+      <button class="equals" id="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const screen = document.getElementById('screen');
+    const buttons = document.querySelectorAll('button');
+    let current = '';
+    let resetNext = false;
+
+    function updateScreen(val) {
+      screen.textContent = val.length === 0 ? '0' : val;
+    }
+
+    function addInput(value) {
+      if (resetNext) {
+        current = '';
+        resetNext = false;
+      }
+      if (value === '.' && /(\.\d*)$|\.$/.test(current.split(/[\+\-\*\/]/).pop())) return;
+      if (value === '.' && (current === '' || /[\+\-\*\/]$/.test(current)))
+        current += '0';
+      current += value;
+      updateScreen(current);
+    }
+
+    function computeResult() {
+      try {
+        let res = eval(current.replace(/÷/g,'/').replace(/×/g,'*'));
+        if (res === Infinity || isNaN(res)) {
+          updateScreen('Error');
+          current = '';
+        } else {
+          updateScreen(res.toString());
+          current = res.toString();
+          resetNext = true;
+        }
+      } catch {
+        updateScreen('Error');
+        current = '';
+        resetNext = true;
+      }
+    }
+
+    function handleButton(e) {
+      const num = e.target.getAttribute('data-num');
+      const op = e.target.getAttribute('data-op');
+      if (num !== null) {
+        addInput(num);
+      } else if (op) {
+        if (current && !/[\+\-\*\/\.]$/.test(current)) {
+          current += op;
+          updateScreen(current);
+        } else if (op === '.' && current !== '' && !current.endsWith('.')) {
+          addInput('.');
+        }
+      } else if (e.target.classList.contains('equals')) {
+        computeResult();
+      } else if (e.target.classList.contains('clear')) {
+        current = '';
+        updateScreen('0');
+      } else if (e.target.id === 'backspace') {
+        current = current.slice(0,-1);
+        updateScreen(current);
+      }
+    }
+
+    buttons.forEach(btn => btn.addEventListener('click', handleButton));
+
+    // Keyboard support
+    window.addEventListener('keydown', function(e) {
+      if (e.key.match(/^[0-9]$/)) { addInput(e.key); }
+      else if (['+','-','*','/','.'].includes(e.key)) {
+        if (e.key === '*' || e.key === '/') addInput(e.key);
+        else if (e.key === '+' || e.key === '-') addInput(e.key);
+        else if (e.key === '.') addInput(e.key);
+      }
+      else if (e.key === 'Enter' || e.key === '=') computeResult();
+      else if (e.key === 'Backspace') {
+        current = current.slice(0,-1);
+        updateScreen(current);
+      }
+      else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+        current = '';
+        updateScreen('0');
+      }
+    });
+  </script>
+</body>
+</html>
